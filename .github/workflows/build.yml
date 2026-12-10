@@ -1,0 +1,20 @@
+name: iOS build check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen
+      - name: Build for iOS (no signing)
+        run: |
+          xcodebuild -project PocketMedic.xcodeproj -scheme PocketMedic \
+            -destination 'generic/platform=iOS' -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 200
+          exit ${PIPESTATUS[0]}

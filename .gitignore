@@ -1,0 +1,6 @@
+*.xcodeproj/
+build/
+DerivedData/
+*.litertlm
+.DS_Store
+xcuserdata/
