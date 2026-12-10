@@ -3,6 +3,11 @@ import LiteRTLM
 import UIKit
 
 /// Loads MedGemma 2 E4B with LiteRT-LM and records the numbers we need for step 1.
+enum ModelError: LocalizedError {
+    case notLoaded
+    var errorDescription: String? { "The health model isn't loaded yet." }
+}
+
 @MainActor
 final class ModelService: ObservableObject {
     static let modelFileName = "medgemma-2-e4b-it.litertlm"
@@ -99,6 +104,45 @@ final class ModelService: ObservableObject {
         } catch {
             state = .failed("Load failed: \(error)")
             note("Load failed: \(error)")
+        }
+    }
+
+    /// Loads the model if it is on the phone and not loaded yet.
+    func loadIfNeeded() async {
+        refreshModelPresence()
+        if state == .ready { await load() }
+    }
+
+    /// Starts a fresh conversation for a new check, with the safety instructions.
+    func makeConversation() async throws -> Conversation {
+        if engine == nil { await loadIfNeeded() }
+        guard let engine else { throw ModelError.notLoaded }
+        let sampler = try SamplerConfig(topK: 40, topP: 0.95, temperature: 0.3)
+        return try await engine.createConversation(with: ConversationConfig(
+            systemMessage: Message(Self.systemPrompt),
+            samplerConfig: sampler
+        ))
+    }
+
+    /// Streams the answer to one question, with an optional photo, as pieces of text.
+    func stream(question: String, image: UIImage?, in conversation: Conversation) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task { @MainActor in
+                var contents: [Content] = []
+                if let image, let path = Self.saveForModel(image) {
+                    contents.append(Content.imageFile(path))
+                }
+                contents.append(Content.text(question))
+                do {
+                    for try await chunk in conversation.sendMessageStream(Message(contents: contents)) {
+                        continuation.yield(chunk.toString)
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 

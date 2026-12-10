@@ -29,6 +29,7 @@ targets:
         NSCameraUsageDescription: PocketMedic uses the camera so you can ask about a wound or symptom. Photos stay on your phone.
         NSPhotoLibraryUsageDescription: PocketMedic lets you pick a photo to ask about. Photos stay on your phone.
         NSMicrophoneUsageDescription: PocketMedic listens when you ask a question out loud.
+        NSSpeechRecognitionUsageDescription: PocketMedic turns your spoken question into text on your phone.
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
