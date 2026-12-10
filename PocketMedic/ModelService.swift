@@ -85,9 +85,9 @@ final class ModelService: ObservableObject {
             let config = try EngineConfig(
                 modelPath: modelURL.path,
                 backend: useGPU ? .gpu : .cpu(),
+                visionBackend: useGPU ? .gpu : .cpu(),
                 maxNumTokens: maxTokens,
-                cacheDir: NSTemporaryDirectory(),
-                visionBackend: useGPU ? .gpu : .cpu()
+                cacheDir: NSTemporaryDirectory()
             )
             let engine = Engine(engineConfig: config)
             try await engine.initialize()
