@@ -114,12 +114,13 @@ final class ModelService: ObservableObject {
     }
 
     /// Starts a fresh conversation for a new check, with the safety instructions.
-    func makeConversation() async throws -> Conversation {
+    func makeConversation(history: [Message] = []) async throws -> Conversation {
         if engine == nil { await loadIfNeeded() }
         guard let engine else { throw ModelError.notLoaded }
         let sampler = try SamplerConfig(topK: 40, topP: 0.95, temperature: 0.3)
         return try await engine.createConversation(with: ConversationConfig(
             systemMessage: Message(Self.systemPrompt),
+            initialMessages: history,
             samplerConfig: sampler
         ))
     }

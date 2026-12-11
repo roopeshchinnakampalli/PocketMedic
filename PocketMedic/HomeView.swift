@@ -3,6 +3,8 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var store: ChatStore
     @Binding var path: [Route]
+    @State private var pendingDelete: ChatSession?
+    @State private var confirmDeleteAll = false
 
     var body: some View {
         ScrollView {
@@ -42,12 +44,19 @@ struct HomeView: View {
                     }
                 }
 
-                if !store.sessions.isEmpty {
-                    Text("RECENT").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
-                        .padding(.top, 4)
-                    ForEach(store.sessions) { session in
-                        RecentRow(session: session) { path.append(.chat(session.id)) }
+                if !store.savedSessions.isEmpty {
+                    HStack {
+                        Text("RECENT").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                        Spacer()
+                        Button("Delete all") { confirmDeleteAll = true }
+                            .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.warnText)
                     }
+                    .padding(.top, 4)
+                    ForEach(store.savedSessions) { session in
+                        RecentRow(session: session, open: { path.append(.chat(session.id)) }, delete: { pendingDelete = session })
+                    }
+                    Text("Saved only on this phone. Long-press a chat to delete it. Deleting the app deletes all chats.")
+                        .font(.system(size: 12)).foregroundStyle(Theme.muted)
                 }
 
                 Text(Theme.disclaimer)
@@ -66,6 +75,18 @@ struct HomeView: View {
             }
         }
         .toolbar(.visible, for: .navigationBar)
+        .confirmationDialog("Delete this chat and its photos?", isPresented: Binding(
+            get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
+            Button("Delete chat", role: .destructive) {
+                if let s = pendingDelete { store.delete(s) }
+                pendingDelete = nil
+            }
+        }
+        .confirmationDialog("Delete all chats and photos from this phone?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
+            Button("Delete all chats", role: .destructive) { store.deleteAll() }
+        } message: {
+            Text("This can't be undone.")
+        }
     }
 
     private func shortcut(_ title: String, _ subtitle: String, _ icon: String, action: @escaping () -> Void) -> some View {
@@ -88,6 +109,12 @@ struct HomeView: View {
 private struct RecentRow: View {
     @ObservedObject var session: ChatSession
     let open: () -> Void
+    let delete: () -> Void
+    private var when: String {
+        Calendar.current.isDateInToday(session.created)
+            ? session.created.formatted(date: .omitted, time: .shortened)
+            : session.created.formatted(date: .abbreviated, time: .shortened)
+    }
     var body: some View {
         Button(action: open) {
             HStack(spacing: 12) {
@@ -103,7 +130,7 @@ private struct RecentRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                    Text("\(session.created.formatted(date: .omitted, time: .shortened)) · \(session.questionCount) question\(session.questionCount == 1 ? "" : "s")")
+                    Text("\(when) · \(session.questionCount) question\(session.questionCount == 1 ? "" : "s")")
                         .font(.system(size: 13)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
@@ -113,5 +140,8 @@ private struct RecentRow: View {
             .background(.white, in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button("Delete chat", systemImage: "trash", role: .destructive, action: delete)
+        }
     }
 }

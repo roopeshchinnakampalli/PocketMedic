@@ -18,7 +18,9 @@ final class Speaker: ObservableObject {
 /// The answer and follow-up chat for one check.
 struct ChatView: View {
     @EnvironmentObject var model: ModelService
+    @EnvironmentObject var store: ChatStore
     @ObservedObject var session: ChatSession
+    @State private var confirmDelete = false
     @Binding var path: [Route]
     @State private var draft = ""
     private static let bottomID = "chat-bottom"
@@ -77,6 +79,19 @@ struct ChatView: View {
                     Text(session.title).font(.system(size: 16, weight: .bold)).lineLimit(1)
                     Text("Answered on this phone · Offline").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.tealDark)
                 }
+            }
+            if !session.messages.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { confirmDelete = true } label: { Image(systemName: "trash") }
+                        .accessibilityLabel("Delete chat")
+                        .disabled(session.isAnswering)
+                }
+            }
+        }
+        .confirmationDialog("Delete this chat and its photos?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete chat", role: .destructive) {
+                store.delete(session)
+                if !path.isEmpty { path.removeLast() }
             }
         }
     }
