@@ -1,6 +1,6 @@
 name: PocketMedic
 options:
-  bundleIdPrefix: com.example.pocketmedic
+  bundleIdPrefix: com.roopeshc
   deploymentTarget:
     iOS: "18.0"
 packages:
@@ -23,8 +23,11 @@ targets:
       path: PocketMedic/Info.plist
       properties:
         CFBundleDisplayName: PocketMedic
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchLogo
         UIUserInterfaceStyle: Light
+        ITSAppUsesNonExemptEncryption: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
@@ -38,4 +41,5 @@ targets:
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.pocketmedic.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.roopeshc.pocketmedic
+        DEVELOPMENT_TEAM: WD8TT439Z5

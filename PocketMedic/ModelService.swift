@@ -35,6 +35,13 @@ final class ModelService: ObservableObject {
     @Published var useGPU = true
     #endif
 
+    /// First-launch download of the model, so testers don't need a Mac or a Hugging Face account.
+    lazy var downloader = ModelDownloader(destination: modelURL) { [weak self] in
+        guard let self else { return }
+        self.refreshModelPresence()
+        Task { await self.loadIfNeeded() }
+    }
+
     private var engine: Engine?
     private var conversation: Conversation?
     private var timer: Timer?
@@ -61,7 +68,15 @@ final class ModelService: ObservableObject {
 
     func refreshModelPresence() {
         if case .loaded = state { return }
-        state = FileManager.default.fileExists(atPath: modelURL.path) ? .ready : .noModel
+        let exists = FileManager.default.fileExists(atPath: modelURL.path)
+        if exists {
+            // Keep the 4.7 GB model out of iCloud and computer backups; it can be downloaded again.
+            var url = modelURL
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? url.setResourceValues(values)
+        }
+        state = exists ? .ready : .noModel
     }
 
     /// Copies a model picked in the Files app into the app's Documents folder.

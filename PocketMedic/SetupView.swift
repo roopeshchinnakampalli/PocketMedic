@@ -40,7 +40,7 @@ struct SetupView: View {
         switch model.state {
         case .loading: return "Getting the health model ready"
         case .failed: return "The health model didn't load"
-        default: return "Add the health model once"
+        default: return "Download the health model once"
         }
     }
 
@@ -54,19 +54,84 @@ struct SetupView: View {
                 Text(message).font(.system(size: 14)).foregroundStyle(Theme.warnText)
                 Button("Try again") { model.refreshModelPresence(); Task { await model.loadIfNeeded() } }
                     .buttonStyle(.borderedProminent).foregroundStyle(.white)
+                Button("Download the model again") {
+                    try? FileManager.default.removeItem(at: model.modelURL)
+                    model.refreshModelPresence()
+                }
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.tealDark)
             default:
-                Text("MedGemma 2 · about 4.7 GB").font(.system(size: 15, weight: .semibold))
-                Text("Copy **\(ModelService.modelFileName)** to the phone: connect it to your Mac, open Finder › your iPhone › Files › PocketMedic, and drag the file in. Or pick it from the Files app.")
-                    .font(.system(size: 14)).foregroundStyle(Theme.muted)
-                Button { showImporter = true } label: { Text("Pick model from Files").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(.white)
-                Button("I've copied it, check again") { Task { await model.loadIfNeeded() } }
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.tealDark)
-                    .frame(maxWidth: .infinity)
+                DownloadCard(downloader: model.downloader, pickFromFiles: { showImporter = true })
             }
         }
         .padding(18)
         .background(.white, in: RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Theme.line))
+    }
+}
+
+/// One-tap download with progress, shown the first time the app opens.
+private struct DownloadCard: View {
+    @EnvironmentObject var model: ModelService
+    @ObservedObject var downloader: ModelDownloader
+    let pickFromFiles: () -> Void
+    @AppStorage("acceptedModelTerms") private var acceptedTerms = false
+
+    private func gb(_ bytes: Int64) -> String { String(format: "%.1f GB", Double(bytes) / 1_000_000_000) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("MedGemma 2 · about 4.7 GB").font(.system(size: 15, weight: .semibold))
+            switch downloader.phase {
+            case .downloading, .finishing:
+                ProgressView(value: downloader.fraction).tint(Theme.teal)
+                HStack {
+                    Text(downloader.phase == .finishing ? "Finishing…" : "\(gb(downloader.receivedBytes)) of \(gb(downloader.totalBytes))")
+                    Spacer()
+                    Text("\(Int(downloader.fraction * 100))%").monospacedDigit()
+                }
+                .font(.system(size: 14, weight: .semibold))
+                Text("You can use other apps while this downloads. It carries on in the background.")
+                    .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                if downloader.phase == .downloading {
+                    Button("Pause") { downloader.cancel() }
+                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.tealDark)
+                }
+            case .idle, .failed:
+                if case .failed(let message) = downloader.phase {
+                    Text(message).font(.system(size: 14)).foregroundStyle(Theme.warnText)
+                }
+                Text("It downloads once, then PocketMedic works fully offline. Wi-Fi is best.")
+                    .font(.system(size: 14)).foregroundStyle(Theme.muted)
+                Toggle(isOn: $acceptedTerms) {
+                    Text("I agree to the [Health AI Developer Foundations terms](\(ModelDownloader.termsURL.absoluteString)) that cover MedGemma.")
+                        .font(.system(size: 14)).tint(Theme.tealDark)
+                }
+                .toggleStyle(CheckboxStyle())
+                Button { downloader.start() } label: {
+                    Text(downloader.canResume ? "Resume download" : "Download MedGemma 2").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent).controlSize(.large)
+                .foregroundStyle(acceptedTerms ? Color.white : Theme.muted)
+                .disabled(!acceptedTerms)
+                Button("Already have the file? Pick it from Files", action: pickFromFiles)
+                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.tealDark)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+private struct CheckboxStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        // Only the box toggles, so the link in the label still opens.
+        HStack(alignment: .top, spacing: 10) {
+            Button { configuration.isOn.toggle() } label: {
+                Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
+                    .font(.system(size: 22)).foregroundStyle(Theme.teal)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(configuration.isOn ? "Agreed to terms" : "Agree to terms")
+            configuration.label.multilineTextAlignment(.leading)
+        }
     }
 }
