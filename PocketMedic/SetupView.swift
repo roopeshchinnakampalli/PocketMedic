@@ -124,10 +124,12 @@ private struct DownloadCard: View {
 private struct CheckboxStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         // Only the box toggles, so the link in the label still opens.
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .center, spacing: 4) {
             Button { configuration.isOn.toggle() } label: {
                 Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
                     .font(.system(size: 22)).foregroundStyle(Theme.teal)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(configuration.isOn ? "Agreed to terms" : "Agree to terms")
