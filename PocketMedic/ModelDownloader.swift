@@ -8,7 +8,7 @@ final class ModelDownloader: NSObject, ObservableObject {
     static let sourceURL = URL(string: "https://huggingface.co/roopeshc/pocketmedic-medgemma-2-e4b/resolve/main/medgemma-2-e4b-it.litertlm")!
     static let termsURL = URL(string: "https://developers.google.com/health-ai-developer-foundations/terms")!
     static let expectedBytes: Int64 = 4_692_606_976
-    static let sessionID = "com.roopeshc.pocketmedic.model-download"
+    static let sessionID = "com.roopesh.pocketmedic.model-download"
 
     enum Phase: Equatable { case idle, downloading, finishing, failed(String) }
 
