@@ -21,13 +21,14 @@ struct ChatView: View {
     @ObservedObject var session: ChatSession
     @Binding var path: [Route]
     @State private var draft = ""
+    private static let bottomID = "chat-bottom"
     private let followUps = ["How serious is this?", "What should I do now?", "When should I see a doctor?"]
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 14) {
                         if session.messages.isEmpty {
                             Text("Ask a health question. Answers are worked out on this phone and never leave it.")
                                 .font(.system(size: 15)).foregroundStyle(Theme.muted).padding(.top, 20)
@@ -51,9 +52,17 @@ struct ChatView: View {
                         }
                     }
                     .padding(16)
+                    Color.clear.frame(height: 1).id(Self.bottomID)
                 }
+                .defaultScrollAnchor(.bottom)
                 .onChange(of: session.messages.last?.text) { _, _ in
-                    if let id = session.messages.last?.id { proxy.scrollTo(id, anchor: .bottom) }
+                    // Follow the answer without animating each step, which made the chat jump.
+                    var t = Transaction()
+                    t.disablesAnimations = true
+                    withTransaction(t) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+                }
+                .onChange(of: session.messages.count) { _, _ in
+                    withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
                 }
             }
             inputBar
@@ -143,7 +152,9 @@ private struct MessageView: View {
                             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                             .background(Theme.warnFill, in: RoundedRectangle(cornerRadius: 12))
                     }
-                    Text(Self.markdown(message.text)).font(.system(size: 15)).textSelection(.enabled)
+                    Text(Self.markdown(message.text)).font(.system(size: 15)).foregroundStyle(Theme.ink)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if !isStreaming, !message.text.isEmpty {
                     HStack(spacing: 8) {

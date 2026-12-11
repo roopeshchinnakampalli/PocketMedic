@@ -24,6 +24,7 @@ targets:
       properties:
         CFBundleDisplayName: PocketMedic
         UILaunchScreen: {}
+        UIUserInterfaceStyle: Light
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         NSCameraUsageDescription: PocketMedic uses the camera so you can ask about a wound or symptom. Photos stay on your phone.

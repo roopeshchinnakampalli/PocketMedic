@@ -38,9 +38,18 @@ final class ChatSession: ObservableObject, Identifiable {
         do {
             if conversation == nil { conversation = try await model.makeConversation() }
             let prompt = question.isEmpty ? "What do you see? Should I be worried?" : question
+            // Batch tokens so the chat redraws a few times a second, not on every token.
+            var pending = ""
+            var lastFlush = Date.distantPast
             for try await piece in model.stream(question: prompt, image: image, in: conversation!) {
-                messages[index].text += piece
+                pending += piece
+                if Date().timeIntervalSince(lastFlush) > 0.1 {
+                    messages[index].text += pending
+                    pending = ""
+                    lastFlush = Date()
+                }
             }
+            if !pending.isEmpty { messages[index].text += pending }
         } catch {
             messages[index].text = "Sorry, I couldn't answer that: \(error.localizedDescription)"
         }

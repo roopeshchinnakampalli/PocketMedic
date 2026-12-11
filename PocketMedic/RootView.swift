@@ -38,6 +38,8 @@ struct RootView: View {
             }
         }
         .tint(Theme.teal)
+        // The design uses fixed light colors, so keep the app in light mode even when the phone is in dark mode.
+        .preferredColorScheme(.light)
         .task { await model.loadIfNeeded() }
     }
 }
