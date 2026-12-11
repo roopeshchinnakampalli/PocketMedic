@@ -23,6 +23,8 @@ struct SetupView: View {
                     .frame(maxWidth: .infinity).multilineTextAlignment(.center)
             }
             .padding(24).padding(.top, 40)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
         .background(Theme.ground)
         .foregroundStyle(Theme.ink)
@@ -51,14 +53,15 @@ struct SetupView: View {
             case .failed(let message):
                 Text(message).font(.system(size: 14)).foregroundStyle(Theme.warnText)
                 Button("Try again") { model.refreshModelPresence(); Task { await model.loadIfNeeded() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedProminent).foregroundStyle(.white)
             default:
                 Text("MedGemma 2 · about 4.7 GB").font(.system(size: 15, weight: .semibold))
                 Text("Copy **\(ModelService.modelFileName)** to the phone: connect it to your Mac, open Finder › your iPhone › Files › PocketMedic, and drag the file in. Or pick it from the Files app.")
                     .font(.system(size: 14)).foregroundStyle(Theme.muted)
                 Button { showImporter = true } label: { Text("Pick model from Files").frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(.white)
                 Button("I've copied it, check again") { Task { await model.loadIfNeeded() } }
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.tealDark)
                     .frame(maxWidth: .infinity)
             }
         }

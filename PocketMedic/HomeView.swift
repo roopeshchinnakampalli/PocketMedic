@@ -2,7 +2,8 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject var store: ChatStore
-    @Binding var path: [Route]
+    /// Opens a screen: pushed on a phone-sized screen, shown beside the list on a wide one.
+    let open: (Route) -> Void
     @State private var pendingDelete: ChatSession?
     @State private var confirmDeleteAll = false
 
@@ -18,7 +19,7 @@ struct HomeView: View {
                     .font(.system(size: 28, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
 
-                Button { path.append(.camera) } label: {
+                Button { open(.camera) } label: {
                     VStack(alignment: .leading, spacing: 14) {
                         Image(systemName: "camera")
                             .font(.system(size: 24, weight: .medium))
@@ -37,10 +38,10 @@ struct HomeView: View {
                 .buttonStyle(.plain)
 
                 HStack(spacing: 12) {
-                    shortcut("Talk", "Ask out loud, hear the answer", "mic") { path.append(.voice(nil)) }
+                    shortcut("Talk", "Ask out loud, hear the answer", "mic") { open(.voice(nil)) }
                     shortcut("Chat", "Type a health question", "bubble.left") {
                         let s = store.newSession(title: "New chat")
-                        path.append(.chat(s.id))
+                        open(.chat(s.id))
                     }
                 }
 
@@ -53,7 +54,7 @@ struct HomeView: View {
                     }
                     .padding(.top, 4)
                     ForEach(store.savedSessions) { session in
-                        RecentRow(session: session, open: { path.append(.chat(session.id)) }, delete: { pendingDelete = session })
+                        RecentRow(session: session, open: { open(.chat(session.id)) }, delete: { pendingDelete = session })
                     }
                     Text("Saved only on this phone. Long-press a chat to delete it. Deleting the app deletes all chats.")
                         .font(.system(size: 12)).foregroundStyle(Theme.muted)
@@ -65,12 +66,14 @@ struct HomeView: View {
                     .padding(.top, 8)
             }
             .padding(20)
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
         }
         .background(Theme.ground)
         .foregroundStyle(Theme.ink)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { path.append(.diagnostics) } label: { Image(systemName: "gauge.with.dots.needle.33percent") }
+                Button { open(.diagnostics) } label: { Image(systemName: "gauge.with.dots.needle.33percent") }
                     .accessibilityLabel("Model diagnostics")
             }
         }

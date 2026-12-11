@@ -29,7 +29,11 @@ final class ModelService: ObservableObject {
 
     // Settings to try if memory is too tight
     @Published var maxTokens = 4096
+    #if targetEnvironment(simulator)
+    @Published var useGPU = false  // The simulator has no GPU path for LiteRT-LM.
+    #else
     @Published var useGPU = true
+    #endif
 
     private var engine: Engine?
     private var conversation: Conversation?

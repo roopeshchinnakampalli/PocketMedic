@@ -54,6 +54,8 @@ struct ChatView: View {
                         }
                     }
                     .padding(16)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
                     Color.clear.frame(height: 1).id(Self.bottomID)
                 }
                 .defaultScrollAnchor(.bottom)
@@ -125,7 +127,9 @@ struct ChatView: View {
         }
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, 12).padding(.vertical, 10)
-        .background(.white)
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
+        .background(Color.white.ignoresSafeArea(edges: [.horizontal, .bottom]))
         .overlay(alignment: .top) { Divider() }
     }
 
@@ -140,6 +144,7 @@ struct ChatView: View {
 private struct MessageView: View {
     let message: ChatMessage
     let isStreaming: Bool
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         switch message.role {
@@ -186,7 +191,7 @@ private struct MessageView: View {
             .padding(14)
             .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 4, bottomTrailingRadius: 18, topTrailingRadius: 18))
             .overlay(UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 4, bottomTrailingRadius: 18, topTrailingRadius: 18).stroke(Theme.line))
-            .frame(maxWidth: 340, alignment: .leading)
+            .frame(maxWidth: sizeClass == .regular ? 560 : 340, alignment: .leading)
         }
     }
 
