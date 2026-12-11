@@ -3,6 +3,11 @@ import LiteRTLM
 import UIKit
 
 /// Loads MedGemma 2 E4B with LiteRT-LM and records the numbers we need for step 1.
+enum ModelError: LocalizedError {
+    case notLoaded
+    var errorDescription: String? { "The health model isn't loaded yet." }
+}
+
 @MainActor
 final class ModelService: ObservableObject {
     static let modelFileName = "medgemma-2-e4b-it.litertlm"
@@ -24,7 +29,18 @@ final class ModelService: ObservableObject {
 
     // Settings to try if memory is too tight
     @Published var maxTokens = 4096
+    #if targetEnvironment(simulator)
+    @Published var useGPU = false  // The simulator has no GPU path for LiteRT-LM.
+    #else
     @Published var useGPU = true
+    #endif
+
+    /// First-launch download of the model, so testers don't need a Mac or a Hugging Face account.
+    lazy var downloader = ModelDownloader(destination: modelURL) { [weak self] in
+        guard let self else { return }
+        self.refreshModelPresence()
+        Task { await self.loadIfNeeded() }
+    }
 
     private var engine: Engine?
     private var conversation: Conversation?
@@ -52,7 +68,15 @@ final class ModelService: ObservableObject {
 
     func refreshModelPresence() {
         if case .loaded = state { return }
-        state = FileManager.default.fileExists(atPath: modelURL.path) ? .ready : .noModel
+        let exists = FileManager.default.fileExists(atPath: modelURL.path)
+        if exists {
+            // Keep the 4.7 GB model out of iCloud and computer backups; it can be downloaded again.
+            var url = modelURL
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? url.setResourceValues(values)
+        }
+        state = exists ? .ready : .noModel
     }
 
     /// Copies a model picked in the Files app into the app's Documents folder.
@@ -80,9 +104,9 @@ final class ModelService: ObservableObject {
             let config = try EngineConfig(
                 modelPath: modelURL.path,
                 backend: useGPU ? .gpu : .cpu(),
+                visionBackend: useGPU ? .gpu : .cpu(),
                 maxNumTokens: maxTokens,
-                cacheDir: NSTemporaryDirectory(),
-                visionBackend: useGPU ? .gpu : .cpu()
+                cacheDir: NSTemporaryDirectory()
             )
             let engine = Engine(engineConfig: config)
             try await engine.initialize()
@@ -99,6 +123,46 @@ final class ModelService: ObservableObject {
         } catch {
             state = .failed("Load failed: \(error)")
             note("Load failed: \(error)")
+        }
+    }
+
+    /// Loads the model if it is on the phone and not loaded yet.
+    func loadIfNeeded() async {
+        refreshModelPresence()
+        if state == .ready { await load() }
+    }
+
+    /// Starts a fresh conversation for a new check, with the safety instructions.
+    func makeConversation(history: [Message] = []) async throws -> Conversation {
+        if engine == nil { await loadIfNeeded() }
+        guard let engine else { throw ModelError.notLoaded }
+        let sampler = try SamplerConfig(topK: 40, topP: 0.95, temperature: 0.3)
+        return try await engine.createConversation(with: ConversationConfig(
+            systemMessage: Message(Self.systemPrompt),
+            initialMessages: history,
+            samplerConfig: sampler
+        ))
+    }
+
+    /// Streams the answer to one question, with an optional photo, as pieces of text.
+    func stream(question: String, image: UIImage?, in conversation: Conversation) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task { @MainActor in
+                var contents: [Content] = []
+                if let image, let path = Self.saveForModel(image) {
+                    contents.append(Content.imageFile(path))
+                }
+                contents.append(Content.text(question))
+                do {
+                    for try await chunk in conversation.sendMessageStream(Message(contents: contents)) {
+                        continuation.yield(chunk.toString)
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
         }
     }
 
