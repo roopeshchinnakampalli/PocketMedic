@@ -1,6 +1,6 @@
 name: PocketMedic
 options:
-  bundleIdPrefix: com.example.pocketmedic
+  bundleIdPrefix: com.roopesh
   deploymentTarget:
     iOS: "18.0"
 packages:
@@ -23,15 +23,23 @@ targets:
       path: PocketMedic/Info.plist
       properties:
         CFBundleDisplayName: PocketMedic
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchLogo
+        UIUserInterfaceStyle: Light
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         NSCameraUsageDescription: PocketMedic uses the camera so you can ask about a wound or symptom. Photos stay on your phone.
         NSPhotoLibraryUsageDescription: PocketMedic lets you pick a photo to ask about. Photos stay on your phone.
         NSMicrophoneUsageDescription: PocketMedic listens when you ask a question out loud.
+        NSSpeechRecognitionUsageDescription: PocketMedic turns your spoken question into text on your phone.
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.pocketmedic.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_BUNDLE_IDENTIFIER: com.roopesh.pocketmedic
+        DEVELOPMENT_TEAM: WD8TT439Z5
