@@ -7,7 +7,7 @@ There are two native apps with the same screens and behaviour:
 
 | | iOS | Android |
 |---|---|---|
-| Folder | `PocketMedic/` + `project.yml` (repo root) | `android/` |
+| Folder | `iOS/` | `Android/` |
 | UI | SwiftUI | Jetpack Compose |
 | Model runtime | LiteRT-LM Swift package 0.20.x | `litertlm-android` 0.20.x |
 | ID | `com.roopesh.pocketmedic` | `com.roopesh.pocketmedic` |
@@ -16,10 +16,16 @@ There are two native apps with the same screens and behaviour:
 
 Both download the same model file (`medgemma-2-e4b-it.litertlm`, about 4.7 GB) on first launch.
 
+## Branches and versions
+
+- `v1.0` is the working branch for the 1.0 release. Open pull requests against it.
+- `main` holds the latest released code. When 1.0 ships, `v1.0` is merged into `main`, tagged
+  `v1.0.0`, and work on the next version starts on a new `v2.0` branch cut from `main`.
+
 ## iOS
 
 ### Build
-1. `brew install xcodegen` (once), then `xcodegen` in the repo root to create `PocketMedic.xcodeproj`.
+1. `brew install xcodegen` (once), then `cd iOS && xcodegen` to create `iOS/PocketMedic.xcodeproj`.
 2. Open it in Xcode. Under Signing & Capabilities pick your Team, and change the
    bundle ID if Xcode asks (it must be unique).
 3. Plug in the iPhone, choose it as the run destination, and press Run.
@@ -35,13 +41,13 @@ Both download the same model file (`medgemma-2-e4b-it.litertlm`, about 4.7 GB) o
 
 ### Build
 1. Install Android Studio (it brings the Android SDK and JDK).
-2. File > Open, and pick the `android/` folder. Let Gradle sync.
+2. File > Open, and pick the `Android/` folder. Let Gradle sync.
 3. Turn on USB debugging on the phone, plug it in, choose it and press Run.
 
-From a terminal: `cd android && ./gradlew assembleDebug`, then
+From a terminal: `cd Android && ./gradlew assembleDebug`, then
 `adb install app/build/outputs/apk/debug/app-debug.apk`.
 
-Every push that touches `android/` also builds a debug APK on GitHub. Download it from the
+Every push that touches `Android/` also builds a debug APK on GitHub. Download it from the
 "Android build check" run under Actions > Artifacts and install it with `adb install`.
 
 ### Get the model onto the phone without the in-app download
