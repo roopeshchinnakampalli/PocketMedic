@@ -1,11 +1,16 @@
 name: iOS build check
 on:
   push:
+    paths-ignore: ["Android/**", ".github/workflows/android.yml"]
   pull_request:
+    paths-ignore: ["Android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 jobs:
   build:
     runs-on: macos-15
+    defaults:
+      run:
+        working-directory: iOS
     steps:
       - uses: actions/checkout@v4
       - name: Install XcodeGen
