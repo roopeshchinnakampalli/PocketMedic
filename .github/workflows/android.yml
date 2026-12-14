@@ -18,8 +18,6 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: List LiteRT-LM versions (temporary)
-        run: curl -sL https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/maven-metadata.xml
       - name: Build debug APK (no model needed)
         run: ./gradlew assembleDebug --stacktrace
       - name: Keep the APK so it can be installed on a test phone

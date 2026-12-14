@@ -39,8 +39,8 @@ android {
 }
 
 dependencies {
-    // On-device MedGemma 2 runtime, same release line as the iOS app (LiteRT-LM 0.20.x).
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.2")
+    // On-device MedGemma 2 runtime, same release line as the iOS app (LiteRT-LM 0.20.x; 0.20.1 is the newest on Google Maven).
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
 
     implementation(platform("androidx.compose:compose-bom:2025.06.01"))
     implementation("androidx.compose.ui:ui")
